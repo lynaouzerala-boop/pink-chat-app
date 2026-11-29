@@ -1,279 +1,92 @@
-:root {
-    --bg-pink: #FFF0F5;
-    --card-white: #FFFFFF;
-    --primary-pink: #F48FB1;
-    --dark-pink: #AD1457;
-    --soft-border: #F8BBD0;
-}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeChat - مساحة الأصدقاء</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- شاشة اختيار الاسم والرمز -->
+    <div id="login-screen" class="login-overlay">
+        <div class="login-card">
+            <h2>أهلاً بكِ في VibeChat 🌸</h2>
+            <p>اختاري اسمكِ ورمزكِ للدخول</p>
+            <input type="text" id="username-input" placeholder="اكتبي اسمكِ هنا...">
+            <div class="avatar-selector">
+                <button onclick="selectAvatar('🦋')">🦋</button>
+                <button onclick="selectAvatar('🌸')">🌸</button>
+                <button onclick="selectAvatar('🍓')">🍓</button>
+                <button onclick="selectAvatar('🧸')">🧸</button>
+            </div>
+            <button class="start-btn" onclick="enterChat()">دخول المحادثة ✨</button>
+        </div>
+    </div>
 
-body {
-    font-family: 'Segoe UI', Tahoma, sans-serif;
-    background-color: var(--bg-pink);
-    color: var(--dark-pink);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    margin: 0;
-}
+    <!-- نافذة الكاميرا والفلاتر لالتقاط ستوري -->
+    <div id="camera-modal" class="camera-modal" style="display: none;">
+        <div class="camera-header">
+            <button onclick="closeCamera()">✖ إغلاق</button>
+            <span>التقطي ستوري بفلتر ✨</span>
+        </div>
+        <video id="camera-stream" autoplay playsinline></video>
+        <canvas id="photo-canvas" style="display: none;"></canvas>
+        
+        <div class="filters-bar">
+            <button onclick="applyFilter('none')">طبيعي</button>
+            <button onclick="applyFilter('sepia(30%) hue-rotate(310deg) saturate(140%) brightness(105%)')">🌸 وردي ناعم</button>
+            <button onclick="applyFilter('brightness(115%) contrast(105%) saturate(130%)')">✨ إشراقة</button>
+            <button onclick="applyFilter('grayscale(100%) contrast(110%)')">🎞️ كلاسيك</button>
+        </div>
+        <button class="capture-btn" onclick="captureAndPostStory()">📸 نشر الستوري</button>
+    </div>
 
-/* شاشة الدخول */
-.login-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(255, 240, 245, 0.96);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 100;
-}
+    <!-- نافذة عرض الستوري -->
+    <div id="story-viewer" class="story-viewer" style="display: none;" onclick="closeStoryViewer()">
+        <div class="story-viewer-header" id="story-owner"></div>
+        <img id="story-image" src="" alt="Story">
+    </div>
 
-.login-card {
-    background: white;
-    padding: 25px;
-    border-radius: 25px;
-    text-align: center;
-    box-shadow: 0 10px 25px rgba(244, 143, 177, 0.3);
-    border: 1px solid var(--soft-border);
-    width: 85%;
-    max-width: 340px;
-}
+    <div class="app-container">
+        <!-- شريط الستوريات العلوي -->
+        <section class="stories-bar" id="stories-bar">
+            <div class="story-item add-story" onclick="openCamera()">
+                <div class="story-ring">+</div>
+                <span>ستوري</span>
+            </div>
+        </section>
 
-.login-card input {
-    width: 90%;
-    padding: 10px;
-    border-radius: 15px;
-    border: 1px solid var(--primary-pink);
-    margin: 10px 0;
-    text-align: center;
-}
+        <!-- قسم الحالة المزاجية -->
+        <header class="mood-section">
+            <div class="mood-selector">
+                <button onclick="setMood('سعيدة 🌸')">🌸 سعيدة</button>
+                <button onclick="setMood('هادئة ☕')">☕ هادئة</button>
+                <button onclick="setMood('متحمسة 🔥')">🔥 متحمسة</button>
+                <button onclick="setMood('نعسانة 🌙')">🌙 نعسانة</button>
+            </div>
+        </header>
 
-.avatar-selector button {
-    font-size: 24px;
-    background: var(--bg-pink);
-    border: 2px solid transparent;
-    border-radius: 50%;
-    padding: 8px;
-    margin: 5px;
-    cursor: pointer;
-}
+        <!-- منطقة المحادثة -->
+        <main class="chat-box" id="chat-box"></main>
 
-.avatar-selector button.selected { border-color: var(--dark-pink); }
+        <!-- شريط الألعاب التفاعلية -->
+        <div class="games-bar">
+            <button onclick="playGame('truth')">💖 صراحة</button>
+            <button onclick="playGame('dare')">⚡ جرأة</button>
+            <button onclick="playGame('wouldYouRather')">🤔 لو خيروك</button>
+            <button onclick="playGame('quiz')">🧠 مسابقة</button>
+        </div>
 
-.start-btn {
-    background: var(--primary-pink);
-    color: white;
-    border: none;
-    padding: 10px 25px;
-    border-radius: 20px;
-    margin-top: 15px;
-    font-size: 16px;
-    cursor: pointer;
-}
+        <!-- إدخال الرسائل -->
+        <footer class="input-area">
+            <input type="text" id="msg-input" placeholder="اكتبي رسالتكِ هنا...">
+            <button onclick="sendMessage()">إرسال</button>
+        </footer>
+    </div>
 
-/* هيكل التطبيق */
-.app-container {
-    width: 100%;
-    max-width: 420px;
-    height: 94vh;
-    background: var(--card-white);
-    border-radius: 25px;
-    box-shadow: 0 10px 25px rgba(244, 143, 177, 0.25);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border: 1px solid var(--soft-border);
-}
-
-/* شريط الستوريات */
-.stories-bar {
-    display: flex;
-    gap: 12px;
-    padding: 10px 15px;
-    background: #FFF8FA;
-    border-bottom: 1px solid var(--soft-border);
-    overflow-x: auto;
-}
-
-.story-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    cursor: pointer;
-    min-width: 55px;
-}
-
-.story-ring {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    border: 2px solid var(--dark-pink);
-    background: var(--bg-pink);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 22px;
-    overflow: hidden;
-}
-
-.story-ring img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.story-item span {
-    font-size: 11px;
-    margin-top: 4px;
-    color: var(--dark-pink);
-}
-
-/* نافذة الكاميرا والفلاتر */
-.camera-modal, .story-viewer {
-    position: fixed;
-    inset: 0;
-    background: #1a0a10;
-    z-index: 200;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px;
-    color: white;
-}
-
-.camera-header, .story-viewer-header {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: bold;
-}
-
-.camera-header button {
-    background: rgba(255,255,255,0.2);
-    border: none;
-    color: white;
-    padding: 6px 12px;
-    border-radius: 15px;
-}
-
-#camera-stream {
-    width: 100%;
-    max-width: 380px;
-    height: 60vh;
-    object-fit: cover;
-    border-radius: 20px;
-    border: 2px solid var(--primary-pink);
-}
-
-.filters-bar {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 10px 0;
-}
-
-.filters-bar button {
-    background: rgba(255, 255, 255, 0.15);
-    color: white;
-    border: 1px solid var(--primary-pink);
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-}
-
-.capture-btn {
-    background: var(--primary-pink);
-    color: white;
-    border: none;
-    padding: 12px 30px;
-    border-radius: 25px;
-    font-size: 16px;
-    font-weight: bold;
-}
-
-#story-image {
-    max-width: 100%;
-    max-height: 80vh;
-    border-radius: 15px;
-}
-
-/* الحالة المزاجية والمحادثة */
-.mood-section {
-    background: linear-gradient(135deg, #FCE4EC, #F8BBD0);
-    padding: 8px;
-    text-align: center;
-}
-
-.mood-selector button {
-    background: white;
-    border: 1px solid var(--primary-pink);
-    border-radius: 20px;
-    padding: 4px 10px;
-    margin: 2px;
-    color: var(--dark-pink);
-    font-size: 12px;
-}
-
-.chat-box {
-    flex: 1;
-    padding: 12px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.message {
-    padding: 9px 14px;
-    border-radius: 18px;
-    max-width: 78%;
-    font-size: 14px;
-}
-
-.message.user { background: var(--primary-pink); color: white; align-self: flex-start; }
-.message.other { background: #FCE4EC; color: var(--dark-pink); align-self: flex-end; }
-.message.system { background: #FFF8FA; border: 1px solid var(--soft-border); align-self: center; font-size: 12px; text-align: center; }
-.sender-name { font-size: 11px; font-weight: bold; display: block; margin-bottom: 2px; }
-
-.games-bar {
-    display: flex;
-    justify-content: space-around;
-    padding: 6px;
-    background: #FFF8FA;
-    border-top: 1px solid var(--soft-border);
-}
-
-.games-bar button {
-    background: white;
-    border: 1px solid var(--primary-pink);
-    color: var(--dark-pink);
-    padding: 4px 9px;
-    border-radius: 15px;
-    font-size: 12px;
-}
-
-.input-area {
-    display: flex;
-    padding: 8px;
-    border-top: 1px solid var(--soft-border);
-}
-
-.input-area input {
-    flex: 1;
-    border: none;
-    outline: none;
-    padding: 10px;
-    border-radius: 20px;
-    background: var(--bg-pink);
-}
-
-.input-area button {
-    background: var(--primary-pink);
-    color: white;
-    border: none;
-    padding: 10px 18px;
-    border-radius: 20px;
-    margin-right: 8px;
-}
+    <!-- مكتبة Firebase -->
+    <script src="https://gstatic.com"></script>
+    <script src="https://gstatic.com"></script>
+    <script src="app.js"></script>
+</body>
+</html>
